@@ -1,5 +1,5 @@
 """Fold sampling and custody fields are the same for all three mat materials."""
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -31,6 +31,25 @@ class Mat(FoldSignals):
     mat_tag: Code
     wet: bool
     visible_soil: bool
+    scale_code: Code | None = None
+    captured_at: datetime | None = None
+    client_ref: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = None
+
+
+class FoldScale(Form):
+    scale_code: Code
+    label: Label
+
+
+class FoldScalePair(FoldSignals):
+    """A standard mat read on both rulers: ``fold_*``/``residue_mg`` are the
+    on-ruler reading, the ``baseline_*`` fields are the original-ruler reading."""
+
+    scale_code: Code | None = None
+    sample_code: Code
+    measured_on: date
+    baseline_fold_darkness: float = Field(ge=0, le=100)
+    baseline_residue_mg: float = Field(ge=0, le=20)
 
 
 class ReferenceSample(FoldSignals):

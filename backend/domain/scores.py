@@ -33,7 +33,11 @@ def screen(conn, handover_id, profiles):
         raise DomainError(409, "Only sealed handovers can run a fold screen")
     rows = conn.execute(
         """
-        SELECT id,material,fold_darkness,residue_mg,wet,visible_soil
+        SELECT id,mat_tag,material,
+               COALESCE(sealed_fold_darkness,fold_darkness) AS fold_darkness,
+               COALESCE(sealed_residue_mg,residue_mg) AS residue_mg,
+               COALESCE(sealed_scale_id,scale_id) AS scale_id,
+               wet,visible_soil
         FROM returned_mats WHERE handover_id=%s ORDER BY id
         """,
         (handover_id,),
@@ -41,6 +45,8 @@ def screen(conn, handover_id, profiles):
     models = {material: calibrate(references) for material, references in profiles.items()}
     counts = {"clean": 0, "dry_rewash": 0, "wet_rewash": 0}
     for row in rows:
+        if row["fold_darkness"] is None or row["residue_mg"] is None:
+            raise DomainError(409, f"{row['mat_tag']} has no calibrated fold reading")
         model, metadata = models[row["material"]]
         threshold = metadata["threshold_q10"]
         lane, reason, density = assess(row, model, threshold)
